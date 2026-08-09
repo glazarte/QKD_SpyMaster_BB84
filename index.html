@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QKD Spy Master: Protocolo BB84</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400">
+                <i class="fa-solid fa-user-shield text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-xl text-white tracking-wide">QKD Spy Master: Protocolo BB84</h1>
+                <p class="text-xs text-slate-400">Simulador Interactivo de Criptografía Cuántica & Generador Qiskit 1.0+</p>
+            </div>
+        </div>
+
+        <!-- Controles de Simulación -->
+        <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                <label for="num-bits" class="text-xs font-semibold text-slate-300">Nº de Qubits:</label>
+                <select id="num-bits" onchange="runSimulation()" class="bg-slate-900 text-cyan-400 text-xs font-bold rounded px-2 py-1 border border-slate-700 focus:outline-none cursor-pointer">
+                    <option value="8">8 Qubits</option>
+                    <option value="12" selected>12 Qubits</option>
+                    <option value="16">16 Qubits</option>
+                    <option value="20">20 Qubits</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                <input type="checkbox" id="eve-toggle" onchange="runSimulation()" class="w-4 h-4 accent-rose-500 rounded cursor-pointer">
+                <label for="eve-toggle" class="text-xs font-semibold text-rose-400 cursor-pointer flex items-center gap-1">
+                    <i class="fa-solid fa-user-secret"></i> Activar Espía (Eve)
+                </label>
+            </div>
+
+            <button onclick="runSimulation()" class="px-3.5 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition shadow-lg shadow-emerald-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate"></i> Nueva Clave
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 lg:p-6 overflow-x-hidden">
+
+        <!-- Panel Izquierdo: Visualización del Protocolo -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- Resumen de Métricas / Estado de la Seguridad -->
+            <div id="security-banner" class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex items-center justify-between">
+                <!-- Se llena dinámicamente -->
+            </div>
+
+            <!-- Tabla Interactiva BB84 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col h-auto">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-table-cells text-cyan-400"></i> Tabla de Transmisión Cuántica BB84
+                </h2>
+
+                <div class="overflow-x-auto bg-slate-950 rounded-lg border border-slate-800 p-2">
+                    <table class="w-full text-center border-collapse text-xs font-mono">
+                        <thead>
+                            <tr id="table-header-row" class="border-b border-slate-800 text-slate-400">
+                                <th class="p-2 text-left bg-slate-900/80 sticky left-0 min-w-[140px]">Propiedad / Qubit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bb84-table-body">
+                            <!-- Filas dinámicas generadas en JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Diagrama del Circuito Cuántico de Transmisión -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-diagram-project text-cyan-400"></i> Circuito Cuántico de Canal (Qubit q0)
+                    </h3>
+                    <span class="text-[10px] text-slate-500">Esquema físico del envío individual</span>
+                </div>
+                <div id="quantum-circuit-diagram" class="bg-slate-950 border border-slate-800/80 rounded-lg p-3 font-mono text-xs overflow-x-auto flex items-center justify-around text-slate-300">
+                    <!-- Circuito dinámico generado en JS -->
+                </div>
+            </div>
+
+            <!-- Resultado de Claves y Gráfico Estadístico -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <!-- Panel de Claves Filtradas -->
+                <div id="key-summary-box" class="md:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col justify-center gap-3">
+                    <!-- Claves impresas dinámicamente -->
+                </div>
+
+                <!-- Panel de Gráfico de Eficiencia del Canal -->
+                <div class="md:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-col items-center justify-center">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-pie text-cyan-400"></i> Eficiencia del Canal
+                    </h3>
+                    <div class="h-28 w-full flex justify-center items-center">
+                        <canvas id="qkdPieChart"></canvas>
+                    </div>
+                    <div class="flex gap-2 mt-2 text-[10px] text-slate-400 font-mono">
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-circle text-emerald-500"></i> Válida</span>
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-circle text-slate-600"></i> Descartada</span>
+                        <span class="flex items-center gap-1"><i class="fa-solid fa-circle text-rose-500"></i> Error</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explicación Didáctica -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl text-xs text-slate-400 leading-relaxed">
+                <span class="font-bold text-slate-200 uppercase tracking-wider block mb-1">
+                    <i class="fa-solid fa-lightbulb text-amber-400 mr-1"></i> Principio Físico:
+                </span>
+                Si Alice prepara un qubit en una base (ej. Rectilínea +) y Eve o Bob lo miden en la base cruzada (x), el estado sufre un <b>colapso estocástico de la función de onda</b>. Si Eve intercepta el canal, introduce una <b>Tasa de Error de Bits (BER) teórica del 25%</b> en los bits donde las bases de Alice y Bob coincidían.
+            </div>
+
+        </div>
+
+        <!-- Panel Derecho: Código Python -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+
+            <!-- Salida de Código Qiskit 1.0+ -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex-1 flex flex-col">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <i class="fa-brands fa-python text-amber-400"></i> Código Python (Qiskit 1.0+)
+                    </h2>
+                    <span class="px-2 py-0.5 text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800 rounded font-mono">100% Executable</span>
+                </div>
+
+                <div class="relative flex-1 bg-slate-950 border border-slate-800 rounded-lg overflow-hidden flex flex-col min-h-[320px]">
+                    <pre class="p-4 text-xs font-mono text-emerald-300 overflow-auto flex-1 leading-relaxed selection:bg-slate-700" id="code-output"></pre>
+                </div>
+
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <button onclick="copyCode()" id="copy-btn" class="flex-1 py-2 px-4 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition shadow-lg shadow-cyan-950">
+                        <i class="fa-regular fa-copy"></i> Copiar Código
+                    </button>
+                    <button onclick="downloadCode()" class="py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-download"></i> Descargar .py
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="bg-slate-900 border-t border-slate-800 px-6 py-3 text-center text-xs text-slate-500">
+        QKD Spy Master &copy; 2026 — Simulador de Criptografía Cuántica BB84 para Educación. Mgter. Ing. Gustavo Lazarte
+    </footer>
+
+    <script>
+        var simData = {
+            numBits: 12,
+            eveActive: false,
+            aliceBits: [],
+            aliceBases: [],
+            eveBases: [],
+            eveResults: [],
+            bobBases: [],
+            bobResults: [],
+            siftedAlice: [],
+            siftedBob: [],
+            errors: 0,
+            ber: 0
+        };
+
+        var pieChartInstance = null;
+
+        function getRandomBit() {
+            return Math.floor(Math.random() * 2);
+        }
+
+        function runSimulation() {
+            var numBitsSelect = document.getElementById('num-bits');
+            simData.numBits = parseInt(numBitsSelect.value);
+            simData.eveActive = document.getElementById('eve-toggle').checked;
+
+            simData.aliceBits = [];
+            simData.aliceBases = [];
+            simData.eveBases = [];
+            simData.eveResults = [];
+            simData.bobBases = [];
+            simData.bobResults = [];
+            simData.siftedAlice = [];
+            simData.siftedBob = [];
+
+            // 1. Preparación de Alice
+            for (var i = 0; i < simData.numBits; i++) {
+                simData.aliceBits.push(getRandomBit());
+                simData.aliceBases.push(getRandomBit() === 0 ? '+' : 'x');
+            }
+
+            // 2. Transmisión (Eve opcional) y Medición de Bob
+            for (var i = 0; i < simData.numBits; i++) {
+                var currentBit = simData.aliceBits[i];
+                var currentBase = simData.aliceBases[i];
+
+                if (simData.eveActive) {
+                    var eveBase = getRandomBit() === 0 ? '+' : 'x';
+                    simData.eveBases.push(eveBase);
+
+                    var eveMeasured = (eveBase === currentBase) ? currentBit : getRandomBit();
+                    simData.eveResults.push(eveMeasured);
+
+                    currentBit = eveMeasured;
+                    currentBase = eveBase;
+                }
+
+                var bobBase = getRandomBit() === 0 ? '+' : 'x';
+                simData.bobBases.push(bobBase);
+
+                var bobMeasured = (bobBase === currentBase) ? currentBit : getRandomBit();
+                simData.bobResults.push(bobMeasured);
+            }
+
+            // 3. Reconciliación (Sifting)
+            var totalCoincident = 0;
+            simData.errors = 0;
+
+            for (var i = 0; i < simData.numBits; i++) {
+                if (simData.aliceBases[i] === simData.bobBases[i]) {
+                    var aBit = simData.aliceBits[i];
+                    var bBit = simData.bobResults[i];
+                    simData.siftedAlice.push(aBit);
+                    simData.siftedBob.push(bBit);
+                    totalCoincident++;
+
+                    if (aBit !== bBit) {
+                        simData.errors++;
+                    }
+                } else {
+                    simData.siftedAlice.push(null);
+                    simData.siftedBob.push(null);
+                }
+            }
+
+            simData.ber = totalCoincident > 0 ? ((simData.errors / totalCoincident) * 100).toFixed(1) : 0;
+
+            renderHeader();
+            renderTable();
+            renderCircuitDiagram();
+            renderBanner();
+            renderKeySummary();
+            renderPieChart(totalCoincident - simData.errors, simData.numBits - totalCoincident, simData.errors);
+            generateQiskitCode();
+        }
+
+        function renderHeader() {
+            var tr = document.getElementById('table-header-row');
+            tr.innerHTML = '<th class="p-2 text-left bg-slate-900/80 sticky left-0 min-w-[140px]">Propiedad / Qubit</th>';
+
+            for (var i = 0; i < simData.numBits; i++) {
+                var th = document.createElement('th');
+                th.className = 'p-2 min-w-[36px] text-center font-mono font-bold text-slate-400';
+                th.innerText = 'q' + i;
+                tr.appendChild(th);
+            }
+        }
+
+        function renderCircuitDiagram() {
+            var container = document.getElementById('quantum-circuit-diagram');
+            var bit = simData.aliceBits[0];
+            var aBase = simData.aliceBases[0];
+            var bBase = simData.bobBases[0];
+
+            var html = `<div class="flex items-center gap-1"><span class="text-cyan-400 font-bold">Alice:</span>`;
+            if (bit === 1) html += `<span class="px-2 py-0.5 bg-rose-950 border border-rose-700 text-rose-300 rounded font-bold">[X]</span>`;
+            if (aBase === 'x') html += `<span class="px-2 py-0.5 bg-cyan-950 border border-cyan-700 text-cyan-300 rounded font-bold">[H]</span>`;
+            html += `<span class="text-slate-600">───</span></div>`;
+
+            if (simData.eveActive) {
+                var eBase = simData.eveBases[0];
+                html += `<div class="flex items-center gap-1"><span class="text-rose-400 font-bold">Eve:</span>`;
+                if (eBase === 'x') html += `<span class="px-1.5 py-0.5 bg-purple-950 border border-purple-700 text-purple-300 rounded">[H]</span>`;
+                html += `<span class="px-1.5 py-0.5 bg-slate-800 border border-slate-600 text-slate-200 rounded">[M]</span>`;
+                if (eBase === 'x') html += `<span class="px-1.5 py-0.5 bg-purple-950 border border-purple-700 text-purple-300 rounded">[H]</span>`;
+                html += `<span class="text-slate-600">───</span></div>`;
+            } else {
+                html += `<div class="text-emerald-400 text-xs italic"><i class="fa-solid fa-lock"></i> Canal Seguro</div>`;
+            }
+
+            html += `<div class="flex items-center gap-1"><span class="text-purple-400 font-bold">Bob:</span>`;
+            if (bBase === 'x') html += `<span class="px-2 py-0.5 bg-purple-950 border border-purple-700 text-purple-300 rounded font-bold">[H]</span>`;
+            html += `<span class="px-2 py-0.5 bg-slate-800 border border-slate-600 text-slate-200 rounded font-bold">[M]</span></div>`;
+
+            container.innerHTML = html;
+        }
+
+        function renderBanner() {
+            var banner = document.getElementById('security-banner');
+            if (simData.eveActive) {
+                if (simData.errors > 0) {
+                    banner.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <div class="p-2 bg-rose-500/20 border border-rose-500/40 rounded-lg text-rose-400">
+                                <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-base text-rose-400">¡INTRUSO DETECTADO EN EL CANAL CUÁNTICO!</h3>
+                                <p class="text-xs text-slate-400">Tasa de Error de Bits (BER): <b class="text-rose-400 font-mono text-sm">${simData.ber}%</b> (${simData.errors} errores encontrados)</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 bg-rose-950 text-rose-300 border border-rose-800 rounded-lg text-xs font-mono font-bold uppercase">Clave Descartada</span>
+                    `;
+                } else {
+                    banner.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <div class="p-2 bg-amber-500/20 border border-amber-500/40 rounded-lg text-amber-400">
+                                <i class="fa-solid fa-user-ninja text-2xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-base text-amber-400">EVE INTERCEPTÓ EL CANAL</h3>
+                                <p class="text-xs text-slate-400">Tasa de Error (BER): <b class="text-amber-400 font-mono text-sm">0.0%</b> (No hubo colisiones por azar en la muestra)</p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 bg-amber-950 text-amber-300 border border-amber-800 rounded-lg text-xs font-mono font-bold uppercase">Muestra Pequeña</span>
+                    `;
+                }
+            } else {
+                banner.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="p-2 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-emerald-400">
+                            <i class="fa-solid fa-shield-halved text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base text-emerald-400">CANAL SEGURO — SIN INTERCEPCIÓN</h3>
+                            <p class="text-xs text-slate-400">Tasa de Error de Bits (BER): <b class="text-emerald-400 font-mono text-sm">0.0%</b> (Clave simétrica perfecta)</p>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-800 rounded-lg text-xs font-mono font-bold uppercase">Clave Válida</span>
+                `;
+            }
+        }
+
+        function renderKeySummary() {
+            var box = document.getElementById('key-summary-box');
+            var cleanAlice = simData.siftedAlice.filter(x => x !== null).join('');
+            var cleanBob = simData.siftedBob.filter(x => x !== null).join('');
+
+            box.innerHTML = `
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-400 font-semibold">Clave Reconciliada Alice:</span>
+                    <span class="font-mono text-cyan-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">${cleanAlice || 'Sin coincidencia'}</span>
+                </div>
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-400 font-semibold">Clave Reconciliada Bob:</span>
+                    <span class="font-mono text-purple-400 font-bold bg-slate-950 px-2 py-0.5 rounded border border-slate-800">${cleanBob || 'Sin coincidencia'}</span>
+                </div>
+            `;
+        }
+
+        function renderPieChart(validBits, discardedBases, errorBits) {
+            var ctx = document.getElementById('qkdPieChart').getContext('2d');
+
+            if (pieChartInstance) {
+                pieChartInstance.destroy();
+            }
+
+            pieChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Clave Válida', 'Bases Descartadas', 'Errores (Eve)'],
+                    datasets: [{
+                        data: [validBits, discardedBases, errorBits],
+                        backgroundColor: ['#10b981', '#334155', '#f43f5e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    cutout: '68%'
+                }
+            });
+        }
+
+        function renderTable() {
+            var tbody = document.getElementById('bb84-table-body');
+            tbody.innerHTML = '';
+
+            var rows = [
+                { title: 'Bits de Alice', data: simData.aliceBits, color: 'text-cyan-400' },
+                { title: 'Bases de Alice', data: simData.aliceBases, color: 'text-cyan-300 font-bold' },
+            ];
+
+            if (simData.eveActive) {
+                rows.push({ title: 'Bases de Eve', data: simData.eveBases, color: 'text-rose-400' });
+                rows.push({ title: 'Medición Eve', data: simData.eveResults, color: 'text-rose-300' });
+            }
+
+            rows.push({ title: 'Bases de Bob', data: simData.bobBases, color: 'text-purple-400 font-bold' });
+            rows.push({ title: 'Medición Bob', data: simData.bobResults, color: 'text-purple-300' });
+            rows.push({ title: '¿Bases Coinciden?', data: simData.aliceBases.map((b, i) => b === simData.bobBases[i] ? 'SI' : 'NO'), color: 'text-amber-400 font-bold' });
+            rows.push({ title: 'Clave Filtrada', data: simData.siftedBob, color: 'text-emerald-400 font-bold' });
+
+            rows.forEach(function(rowInfo) {
+                var tr = document.createElement('tr');
+                tr.className = 'border-b border-slate-800/60 hover:bg-slate-900/50';
+
+                var tdTitle = document.createElement('td');
+                tdTitle.className = 'p-2 text-left font-sans font-semibold text-slate-300 bg-slate-900/80 sticky left-0 min-w-[140px]';
+                tdTitle.innerText = rowInfo.title;
+                tr.appendChild(tdTitle);
+
+                for (var i = 0; i < simData.numBits; i++) {
+                    var td = document.createElement('td');
+                    td.className = 'p-2 min-w-[36px] text-center ' + rowInfo.color;
+
+                    var val = rowInfo.data[i];
+                    if (val === null || val === undefined) {
+                        td.innerHTML = '<span class="text-slate-700">-</span>';
+                    } else if (val === 'SI') {
+                        td.innerHTML = '<span class="px-1 bg-emerald-950 text-emerald-400 border border-emerald-800 rounded text-[10px]">SI</span>';
+                    } else if (val === 'NO') {
+                        td.innerHTML = '<span class="px-1 bg-slate-900 text-slate-600 rounded text-[10px]">NO</span>';
+                    } else {
+                        if (rowInfo.title === 'Clave Filtrada' && simData.aliceBits[i] !== simData.bobResults[i]) {
+                            td.className = 'p-2 min-w-[36px] text-center bg-rose-950 text-rose-400 font-bold border border-rose-800 rounded';
+                        }
+                        td.innerText = val;
+                    }
+
+                    tr.appendChild(td);
+                }
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function generateQiskitCode() {
+            var lines = [];
+            lines.push("# 1. Limpieza e instalacion de librerias en Colab");
+            lines.push("# !pip uninstall -y qiskit qiskit-terra qiskit-aer -q");
+            lines.push("# !pip install qiskit qiskit-aer matplotlib -q");
+            lines.push("");
+            lines.push("from IPython.display import display");
+            lines.push("import numpy as np");
+            lines.push("from qiskit import QuantumCircuit");
+            lines.push("from qiskit_aer import AerSimulator");
+            lines.push("");
+            lines.push("# Parametros de la simulacion BB84");
+            lines.push("num_bits = " + simData.numBits);
+            lines.push("eve_present = " + (simData.eveActive ? "True" : "False"));
+            lines.push("");
+            lines.push("# Alice genera sus bits y bases aleatorias");
+            lines.push("alice_bits = " + JSON.stringify(simData.aliceBits));
+            lines.push("alice_bases = " + JSON.stringify(simData.aliceBases));
+            lines.push("");
+            lines.push("# Contenedores de resultados");
+            lines.push("bob_bases = " + JSON.stringify(simData.bobBases));
+            lines.push("bob_results = []");
+            lines.push("");
+            lines.push("simulator = AerSimulator()");
+            lines.push("");
+            lines.push("# Transmision Qubit por Qubit");
+            lines.push("for i in range(num_bits):");
+            lines.push("    qc = QuantumCircuit(1, 1)");
+            lines.push("    ");
+            lines.push("    # Alice prepara el qubit");
+            lines.push("    if alice_bits[i] == 1:");
+            lines.push("        qc.x(0)");
+            lines.push("    if alice_bases[i] == 'x':");
+            lines.push("        qc.h(0)");
+            lines.push("    ");
+            lines.push("    # Intercepcion de Eve");
+            lines.push("    if eve_present:");
+            lines.push("        eve_base = '" + (simData.eveBases[0] || 'x') + "'");
+            lines.push("        if eve_base == 'x':");
+            lines.push("            qc.h(0)");
+            lines.push("        qc.measure(0, 0)");
+            lines.push("        if eve_base == 'x':");
+            lines.push("            qc.h(0)");
+            lines.push("    ");
+            lines.push("    # Bob mide el qubit");
+            lines.push("    if bob_bases[i] == 'x':");
+            lines.push("        qc.h(0)");
+            lines.push("    qc.measure(0, 0)");
+            lines.push("    ");
+            lines.push("    # Ejecutar simulacion individual");
+            lines.push("    result = simulator.run(qc, shots=1).result()");
+            lines.push("    measured_bit = int(list(result.get_counts().keys())[0])");
+            lines.push("    bob_results.append(measured_bit)");
+            lines.push("");
+            lines.push("# Reconciliacion de Bases (Sifting)");
+            lines.push("sifted_alice = [alice_bits[i] for i in range(num_bits) if alice_bases[i] == bob_bases[i]]");
+            lines.push("sifted_bob = [bob_results[i] for i in range(num_bits) if alice_bases[i] == bob_bases[i]]");
+            lines.push("");
+            lines.push("# Calculo de la Tasa de Error de Bits (BER)");
+            lines.push("errors = sum(1 for a, b in zip(sifted_alice, sifted_bob) if a != b)");
+            lines.push("ber = (errors / len(sifted_alice) * 100) if len(sifted_alice) > 0 else 0");
+            lines.push("");
+            lines.push("print('=== RESULTADOS DE LA CLAVE RECONCILIADA ===')");
+            lines.push("print('Clave Alice:', sifted_alice)");
+            lines.push("print('Clave Bob:  ', sifted_bob)");
+            lines.push("print(f'Tasa de Error (BER): {ber:.1f}%')");
+            lines.push("if ber > 0:");
+            lines.push("    print('¡ALERTA: Espia detectada! La clave se descarta.')");
+            lines.push("else:");
+            lines.push("    print('Canal seguro. La clave es valida.')");
+
+            var codeOut = document.getElementById('code-output');
+            if (codeOut) codeOut.innerText = lines.join(String.fromCharCode(10));
+        }
+
+        function copyCode() {
+            var codeText = document.getElementById('code-output').innerText;
+            navigator.clipboard.writeText(codeText).then(function() {
+                var btn = document.getElementById('copy-btn');
+                btn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i> ¡Copiado!';
+                setTimeout(function() {
+                    btn.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar Código';
+                }, 2000);
+            });
+        }
+
+        function downloadCode() {
+            var codeText = document.getElementById('code-output').innerText;
+            var blob = new Blob([codeText], { type: 'text/plain;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'qkd_bb84_simulation.py';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        window.onload = function() {
+            runSimulation();
+        };
+    </script>
+</body>
+</html>
